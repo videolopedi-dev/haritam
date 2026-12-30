@@ -32,17 +32,17 @@ li{list-style:none;padding:10px 0;border-bottom:1px solid #ddd}ul{padding:0}
 <div class="row"><button id="exp">Yedek al</button><button id="imp">Yedek yükle</button><button id="close">Kapat</button></div>
 <input id="file" type="file" accept=".json" hidden></dialog>
 <script>
-const C={benzin:['⛽','Benzin'],yemek:['🍽️','Yemek'],park:['🌳','Park'],lavabo:['🚻','Lavabo'],tamir:['🔧','Tamirci'],lastik:['🛞','Lastikçi'],diger:['📍','Diğer']};
+const C={benzin:['⛽','Benzin'],yemek:['🍽️','Yemek'],park:['🌳','Park'],lavabo:['🚻','Lavabo'],tamir:['🔧','Tamirci'],lastik:['🛞','Lastikçi'],market:['🛒','Market'],atm:['🏧','ATM'],diger:['📍','Diğer']};
 const $=id=>document.getElementById(id);
 let places=[];try{places=JSON.parse(localStorage.getItem('yerler'))||[]}catch(e){}
-const on=new Set();let pos=null,target,editing,follow=true;
+const on=new Set(['benzin','yemek','park','lavabo','tamir','lastik','market','atm','diger']);let pos=null,target,editing,follow=true;
 const map=L.map('map',{zoomControl:false}).setView([41.015,28.98],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const layer=L.layerGroup().addTo(map),found=L.layerGroup().addTo(map);let results=[];
 let dot;
 const el=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e};
 function save(){try{localStorage.setItem('yerler',JSON.stringify(places))}catch(e){alert('Kaydedilemedi. Telefon hafızasını kontrol et.')}draw()}
-const shown=()=>places.filter(p=>!on.size||on.has(p.cat));
+const shown=()=>places.filter(p=>on.has(p.cat));
 function card(p){
  const d=document.createElement('div'),c=C[p.cat]||C.diger;
  d.append(el('b',c[0]+' '+(p.name||c[1])));
@@ -54,17 +54,18 @@ function card(p){
  r.append(a,el('button','Düzenle',()=>open(p,p)),el('button','Sil',()=>{if(confirm('Bu yer silinsin mi?')){places=places.filter(x=>x!==p);save();list()}}));
  d.append(r);return d}
 function draw(){drawFound();layer.clearLayers();shown().forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="pin">'+(C[p.cat]||C.diger)[0]+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(()=>card(p)).addTo(layer))}
-function chips(){const n=$('filters');n.textContent='';
+function chips(){const n=$('filters'),x=n.scrollLeft,keys=Object.keys(C),all=on.size===keys.length;n.textContent='';
  const chip=(label,active,fn)=>{const b=el('button',label,()=>{fn();chips();draw()});if(active)b.className='on';n.append(b)};
- chip('Hepsi',!on.size,()=>on.clear());
- for(const k in C)chip(C[k].join(' '),on.has(k),()=>on.has(k)?on.delete(k):on.add(k))}
+ chip('Hepsi',all,()=>all?on.clear():keys.forEach(k=>on.add(k)));
+ for(const k in C)chip(C[k].join(' '),on.has(k),()=>on.has(k)?on.delete(k):on.add(k));
+ n.scrollLeft=x}
 function open(at,p,pre){target=at;editing=p;map.closePopup();$('panel').close();
- $('cat').value=p?p.cat:pre?pre.cat:[...on][0]||'benzin';$('name').value=p?p.name:pre?pre.name:'';$('note').value=p?p.note:'';
+ $('cat').value=p?p.cat:pre?pre.cat:on.size===1?[...on][0]:'benzin';$('name').value=p?p.name:pre?pre.name:'';$('note').value=p?p.note:'';
  $('form').returnValue='';$('form').showModal()}
 $('form').onclose=()=>{if($('form').returnValue!=='ok')return;
  const v={cat:$('cat').value,name:$('name').value.trim(),note:$('note').value.trim()};
  if(editing)Object.assign(editing,v);else places.push({...v,lat:target.lat,lng:target.lng});
- if(on.size)on.add(v.cat);chips();save()};
+ on.add(v.cat);chips();save()};
 for(const k in C)$('cat').add(new Option(C[k].join(' '),k));
 function list(){const u=$('items');u.textContent='';const a=shown();
  if(pos)a.sort((x,y)=>map.distance(pos,[x.lat,x.lng])-map.distance(pos,[y.lat,y.lng]));
@@ -86,17 +87,18 @@ $('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text
  d.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).forEach(p=>{if(!places.some(x=>x.lat===p.lat&&x.lng===p.lng&&x.cat===p.cat))places.push(p)});save();list()}catch(x){alert('Bu dosya geçerli bir yedek değil.')}e.target.value=''};
 const Q={benzin:['["amenity"="fuel"]'],yemek:['["amenity"~"^(restaurant|fast_food)$"]'],park:['["leisure"="park"]'],
  lavabo:['["amenity"="toilets"]','["amenity"="place_of_worship"]["religion"="muslim"]'],
- tamir:['["shop"~"^(motorcycle|motorcycle_repair|car_repair)$"]','["craft"="motorcycle_repair"]'],lastik:['["shop"="tyres"]']};
-const kind=t=>t.amenity==='fuel'?'benzin':t.leisure==='park'?'park':t.shop==='tyres'?'lastik':t.amenity==='restaurant'||t.amenity==='fast_food'?'yemek':t.amenity==='toilets'||t.amenity==='place_of_worship'?'lavabo':'tamir';
-function drawFound(){found.clearLayers();results.filter(r=>!on.size||on.has(r.cat)).forEach(r=>{
+ tamir:['["shop"~"^(motorcycle|motorcycle_repair|car_repair)$"]','["craft"="motorcycle_repair"]'],lastik:['["shop"="tyres"]'],
+ market:['["shop"~"^(supermarket|convenience)$"]'],atm:['["amenity"="atm"]','["amenity"="bank"]["atm"="yes"]']};
+const kind=t=>t.shop==='supermarket'||t.shop==='convenience'?'market':t.amenity==='atm'||t.amenity==='bank'?'atm':t.amenity==='fuel'?'benzin':t.leisure==='park'?'park':t.shop==='tyres'?'lastik':t.amenity==='restaurant'||t.amenity==='fast_food'?'yemek':t.amenity==='toilets'||t.amenity==='place_of_worship'?'lavabo':'tamir';
+function drawFound(){found.clearLayers();results.filter(r=>on.has(r.cat)).forEach(r=>{
  if(places.some(p=>p.cat===r.cat&&map.distance([p.lat,p.lng],r.at)<30))return;
  const d=el('div','');d.append(el('b',C[r.cat][0]+' '+(r.name||C[r.cat][1])),el('div','Henüz kayıtlı değil'));
  const row=el('div','');row.className='row';row.append(el('button','Kaydet',()=>open(r.at,null,r)));d.append(row);
  L.marker(r.at,{icon:L.divIcon({className:'',html:'<div class="pin found">'+C[r.cat][0]+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(d).addTo(found)})}
 $('scan').onclick=async()=>{const b=$('scan');
  if(results.length){results=[];drawFound();b.textContent='Çevremi tara';return}
- follow=false;const c=map.getCenter(),cats=on.size?[...on].filter(k=>Q[k]):Object.keys(Q);
- if(!cats.length){alert('“Diğer” için tarama yok. Başka bir kategori seç.');return}
+ follow=false;const c=map.getCenter(),cats=[...on].filter(k=>Q[k]);
+ if(!cats.length){alert('Taramak için en az bir kategori aç (“Diğer” taranmaz).');return}
  const q='[out:json][timeout:25];('+cats.flatMap(k=>Q[k]).map(f=>'nwr'+f+'(around:1500,'+c.lat+','+c.lng+');').join('')+');out center 300;';
  b.disabled=true;b.textContent='Taranıyor…';
  try{const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
