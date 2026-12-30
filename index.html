@@ -15,6 +15,9 @@ nav button.on{background:#ffc400;border-color:#fff;font-weight:700}
 #map{flex:1;min-height:0}
 #north{position:absolute;right:10px;top:10px;z-index:1000;width:48px;height:48px;padding:0;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0006}
 #north svg{display:block;margin:auto}
+#north{touch-action:none;user-select:none;-webkit-user-select:none}
+#north.locked{background:#2e9e4f}
+#north.locked path:last-child{fill:#fff}
 #wrap{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 footer{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#fff}
 #add{flex:1;background:#ffc400;font-weight:700;padding:18px}
@@ -112,6 +115,11 @@ $('scan').onclick=async()=>{const b=$('scan');
  }catch(e){alert('Tarama yapılamadı. İnternetini kontrol edip biraz sonra tekrar dene.')}
  b.disabled=false;b.textContent=results.length?'Sonuçları gizle':'Çevremi tara'};
 map.on('rotate',()=>$('needle').style.transform='rotate('+map.getBearing()+'deg)');
-$('north').onclick=()=>map.setBearing(0);
+let locked=false,held=false,timer;const n=$('north');
+n.onpointerdown=()=>{held=false;timer=setTimeout(()=>{held=true;locked=!locked;
+ map.touchRotate[locked?'disable':'enable']();n.classList.toggle('locked',locked);navigator.vibrate&&navigator.vibrate(60)},600)};
+n.onpointerup=n.onpointerleave=n.onpointercancel=()=>clearTimeout(timer);
+n.oncontextmenu=e=>e.preventDefault();
+n.onclick=()=>{if(!held&&!locked)map.setBearing(0);held=false};
 chips();draw();watch();
 </script></body></html>
