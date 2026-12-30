@@ -115,7 +115,8 @@ $('scan').onclick=async()=>{const b=$('scan');
  }catch(e){alert('Tarama yapılamadı. İnternetini kontrol edip biraz sonra tekrar dene.')}
  b.disabled=false;b.textContent=results.length?'Sonuçları gizle':'Çevremi tara'};
 map.on('rotate',()=>$('needle').style.transform='rotate('+map.getBearing()+'deg)');
-let locked=false,held=false,timer;const n=$('north');
+let locked=true,held=false,timer;const n=$('north');
+map.touchRotate.disable();n.classList.add('locked');
 n.onpointerdown=()=>{held=false;timer=setTimeout(()=>{held=true;locked=!locked;
  map.touchRotate[locked?'disable':'enable']();n.classList.toggle('locked',locked);navigator.vibrate&&navigator.vibrate(60)},600)};
 n.onpointerup=n.onpointerleave=n.onpointercancel=()=>clearTimeout(timer);
