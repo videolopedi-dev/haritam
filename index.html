@@ -19,9 +19,11 @@ dialog{border:0;border-radius:16px;padding:16px;width:min(90vw,420px);max-height
 dialog input,dialog select{width:100%;box-sizing:border-box;margin-bottom:10px;border:1px solid #9aa9b8}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 li{list-style:none;padding:10px 0;border-bottom:1px solid #ddd}ul{padding:0}
+#scan{position:fixed;right:10px;bottom:calc(125px + env(safe-area-inset-bottom));z-index:1000;background:#17324d;color:#fff;font-weight:700}
+.pin.found{border:3px dashed #1a73e8;opacity:.85}
 </style></head><body>
 <nav id="filters"></nav><div id="map"></div>
-<footer><button id="me">Konumum</button><button id="add">Yer ekle</button><button id="list">Liste</button></footer>
+<button id="scan">Çevremi tara</button><footer><button id="me">Konumum</button><button id="add">Yer ekle</button><button id="list">Liste</button></footer>
 <dialog id="form"><form method="dialog">
 <h3>Yer kaydet</h3><select id="cat"></select>
 <input id="name" placeholder="İsim (boş kalabilir)"><input id="note" placeholder="Not">
@@ -36,7 +38,7 @@ let places=[];try{places=JSON.parse(localStorage.getItem('yerler'))||[]}catch(e)
 const on=new Set();let pos=null,target,editing,follow=true;
 const map=L.map('map',{zoomControl:false}).setView([41.015,28.98],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-const layer=L.layerGroup().addTo(map);
+const layer=L.layerGroup().addTo(map),found=L.layerGroup().addTo(map);let results=[];
 let dot;
 const el=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e};
 function save(){try{localStorage.setItem('yerler',JSON.stringify(places))}catch(e){alert('Kaydedilemedi. Telefon hafızasını kontrol et.')}draw()}
@@ -51,13 +53,13 @@ function card(p){
  a.href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+p.lat+','+p.lng;
  r.append(a,el('button','Düzenle',()=>open(p,p)),el('button','Sil',()=>{if(confirm('Bu yer silinsin mi?')){places=places.filter(x=>x!==p);save();list()}}));
  d.append(r);return d}
-function draw(){layer.clearLayers();shown().forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="pin">'+(C[p.cat]||C.diger)[0]+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(()=>card(p)).addTo(layer))}
+function draw(){drawFound();layer.clearLayers();shown().forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="pin">'+(C[p.cat]||C.diger)[0]+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(()=>card(p)).addTo(layer))}
 function chips(){const n=$('filters');n.textContent='';
  const chip=(label,active,fn)=>{const b=el('button',label,()=>{fn();chips();draw()});if(active)b.className='on';n.append(b)};
  chip('Hepsi',!on.size,()=>on.clear());
  for(const k in C)chip(C[k].join(' '),on.has(k),()=>on.has(k)?on.delete(k):on.add(k))}
-function open(at,p){target=at;editing=p;map.closePopup();$('panel').close();
- $('cat').value=p?p.cat:[...on][0]||'benzin';$('name').value=p?p.name:'';$('note').value=p?p.note:'';
+function open(at,p,pre){target=at;editing=p;map.closePopup();$('panel').close();
+ $('cat').value=p?p.cat:pre?pre.cat:[...on][0]||'benzin';$('name').value=p?p.name:pre?pre.name:'';$('note').value=p?p.note:'';
  $('form').returnValue='';$('form').showModal()}
 $('form').onclose=()=>{if($('form').returnValue!=='ok')return;
  const v={cat:$('cat').value,name:$('name').value.trim(),note:$('note').value.trim()};
@@ -82,5 +84,26 @@ $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjec
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());
  d.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).forEach(p=>{if(!places.some(x=>x.lat===p.lat&&x.lng===p.lng&&x.cat===p.cat))places.push(p)});save();list()}catch(x){alert('Bu dosya geçerli bir yedek değil.')}e.target.value=''};
+const Q={benzin:['["amenity"="fuel"]'],yemek:['["amenity"~"^(restaurant|fast_food)$"]'],park:['["leisure"="park"]'],
+ lavabo:['["amenity"="toilets"]','["amenity"="place_of_worship"]["religion"="muslim"]'],
+ tamir:['["shop"~"^(motorcycle|motorcycle_repair|car_repair)$"]','["craft"="motorcycle_repair"]'],lastik:['["shop"="tyres"]']};
+const kind=t=>t.amenity==='fuel'?'benzin':t.leisure==='park'?'park':t.shop==='tyres'?'lastik':t.amenity==='restaurant'||t.amenity==='fast_food'?'yemek':t.amenity==='toilets'||t.amenity==='place_of_worship'?'lavabo':'tamir';
+function drawFound(){found.clearLayers();results.filter(r=>!on.size||on.has(r.cat)).forEach(r=>{
+ if(places.some(p=>p.cat===r.cat&&map.distance([p.lat,p.lng],r.at)<30))return;
+ const d=el('div','');d.append(el('b',C[r.cat][0]+' '+(r.name||C[r.cat][1])),el('div','Henüz kayıtlı değil'));
+ const row=el('div','');row.className='row';row.append(el('button','Kaydet',()=>open(r.at,null,r)));d.append(row);
+ L.marker(r.at,{icon:L.divIcon({className:'',html:'<div class="pin found">'+C[r.cat][0]+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(d).addTo(found)})}
+$('scan').onclick=async()=>{const b=$('scan');
+ if(results.length){results=[];drawFound();b.textContent='Çevremi tara';return}
+ follow=false;const c=map.getCenter(),cats=on.size?[...on].filter(k=>Q[k]):Object.keys(Q);
+ if(!cats.length){alert('“Diğer” için tarama yok. Başka bir kategori seç.');return}
+ const q='[out:json][timeout:25];('+cats.flatMap(k=>Q[k]).map(f=>'nwr'+f+'(around:1500,'+c.lat+','+c.lng+');').join('')+');out center 300;';
+ b.disabled=true;b.textContent='Taranıyor…';
+ try{const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})});
+  if(!res.ok)throw 0;
+  results=(await res.json()).elements.map(e=>({cat:kind(e.tags||{}),name:(e.tags||{}).name||'',at:L.latLng(e.lat??e.center.lat,e.lon??e.center.lon)}));
+  drawFound();if(!results.length)alert('Bu çevrede haritada kayıtlı yer bulunamadı. Haritayı kaydırıp tekrar tara.')
+ }catch(e){alert('Tarama yapılamadı. İnternetini kontrol edip biraz sonra tekrar dene.')}
+ b.disabled=false;b.textContent=results.length?'Sonuçları gizle':'Çevremi tara'};
 chips();draw();watch();
 </script></body></html>
