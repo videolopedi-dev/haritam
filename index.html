@@ -28,18 +28,66 @@ dialog input,dialog select{width:100%;box-sizing:border-box;margin-bottom:10px;b
 li{list-style:none;padding:10px 0;border-bottom:1px solid #ddd}ul{padding:0}
 #scan{position:fixed;right:10px;bottom:calc(125px + env(safe-area-inset-bottom));z-index:1000;background:#17324d;color:#fff;font-weight:700}
 .pin.found{border:3px dashed #1a73e8;opacity:.85}
+
+:root{--bg:#fff;--ink:#14233b;--soft:#eef1f6;color-scheme:light dark}
+body{background:var(--bg);color:var(--ink)}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px;background:var(--bg);box-shadow:0 2px 10px #0002;position:relative;z-index:1001}
+nav button{white-space:pre-line;font-size:12px;line-height:1.5;padding:6px 0 4px;border:0;border-bottom:4px solid transparent;border-radius:14px;background:var(--soft);color:var(--ink);opacity:.45}
+nav button::first-line{font-size:20px}
+nav button.on{opacity:1;background:color-mix(in srgb,var(--c) 18%,var(--bg));border-bottom-color:var(--c);color:var(--ink)}
+button,.b,select,input{background:var(--soft);color:var(--ink)}
+footer{background:var(--bg);border-radius:22px 22px 0 0;margin-top:-18px;position:relative;z-index:1001;box-shadow:0 -4px 16px #0002;padding-top:12px}
+footer button{border-radius:16px}
+#add{background:#ffc400;color:#14233b;font-size:18px;box-shadow:0 4px 12px #ffc40066}
+#scan{border-radius:99px;background:#14233b;color:#fff;box-shadow:0 4px 14px #0005;bottom:calc(112px + env(safe-area-inset-bottom))}
+.pin{background:var(--c);border:3px solid #fff;box-shadow:0 3px 8px #0006;font-size:18px}
+.pin.found{background:#fff;border:3px dashed var(--c);opacity:.95}
+dialog{background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0007}
+dialog::backdrop{background:#0008}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
+.leaflet-tile{filter:saturate(.7)}
+.leaflet-bottom{bottom:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#121a29;--ink:#eef2fa;--soft:#222d42}.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
+#me{position:absolute;left:12px;bottom:30px;z-index:1000;width:54px;height:54px;padding:0;border-radius:50%;background:var(--bg);box-shadow:0 3px 10px #0006;display:grid;place-items:center}
+#more{position:absolute;left:8px;top:8px;z-index:1002;width:190px;padding:8px;border-radius:16px;background:var(--bg);box-shadow:0 8px 24px #0006}
+#more:not([hidden]){display:grid;gap:6px}
+#more button{text-align:left;opacity:.45;border-left:5px solid transparent}
+#more button.on{opacity:1;border-left-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--bg))}
+nav button{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#panel header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-16px;margin:-16px -16px 0;padding:8px 12px 8px 16px;background:var(--bg);z-index:1}
+#close{width:44px;height:44px;padding:0;border-radius:50%;font-size:20px}
+.ic{width:22px;height:22px;flex:none;vertical-align:middle}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 5px;line-height:1.2}
+nav button .ic{width:26px;height:26px;color:var(--c)}
+#hepsi,nav button:first-child .ic{color:var(--ink)}
+#more button{display:flex;align-items:center;gap:10px}
+#more .ic,b .ic{color:var(--c)}
+b .ic{margin-right:6px}
+.pin{color:#fff}.pin.found{color:var(--c)}
 </style></head><body>
-<nav id="filters"></nav><div id="wrap"><div id="map"></div><button id="north" aria-label="Kuzeye dön"><svg id="needle" width="36" height="36" viewBox="0 0 36 36"><path d="M18 3l6 15H12z" fill="#d93025"/><path d="M18 33l-6-15h12z" fill="#9aa9b8"/></svg></button></div>
-<button id="scan">Çevremi tara</button><footer><button id="me">Konumum</button><button id="add">Yer ekle</button><button id="list">Liste</button></footer>
+<nav id="filters"></nav><div id="wrap"><div id="map"></div><div id="more" hidden></div><button id="me" aria-label="Konumum"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="#1a73e8"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button><button id="north" aria-label="Kuzeye dön"><svg id="needle" width="36" height="36" viewBox="0 0 36 36"><path d="M18 3l6 15H12z" fill="#d93025"/><path d="M18 33l-6-15h12z" fill="#9aa9b8"/></svg></button></div>
+<button id="scan">Çevremi tara</button><footer><button id="add">Yer ekle</button><button id="list">Liste</button></footer>
 <dialog id="form"><form method="dialog">
 <h3>Yer kaydet</h3><select id="cat"></select>
 <input id="name" placeholder="İsim (boş kalabilir)"><input id="note" placeholder="Not">
 <div class="row"><button value="ok">Kaydet</button><button value="no">Vazgeç</button></div></form></dialog>
-<dialog id="panel"><h3>Yakındaki yerler</h3><ul id="items"></ul>
-<div class="row"><button id="exp">Yedek al</button><button id="imp">Yedek yükle</button><button id="close">Kapat</button></div>
+<dialog id="panel"><header><h3>Yakındaki yerler</h3><button id="close" aria-label="Kapat">✕</button></header><ul id="items"></ul>
+<div class="row"><button id="exp">Yedek al</button><button id="imp">Yedek yükle</button></div>
 <input id="file" type="file" accept=".json" hidden></dialog>
 <script>
 const C={benzin:['⛽','Benzin'],yemek:['🍽️','Yemek'],park:['🌳','Park'],lavabo:['🚻','Lavabo'],tamir:['🔧','Tamirci'],lastik:['🛞','Lastikçi'],market:['🛒','Market'],atm:['🏧','ATM'],diger:['📍','Diğer']};
+const K={benzin:'#e5484d',yemek:'#f76b15',park:'#2f9e44',lavabo:'#1c7ed6',tamir:'#7048e8',lastik:'#495057',market:'#d6336c',atm:'#0c8599',diger:'#868e96'};
+const P={hepsi:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+benzin:'<path d="M5 21V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16M3 21h13M7 8h5M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"/>',
+yemek:'<path d="M6 3v5a3 3 0 0 0 6 0V3M9 3v18M18 21V3c-4 3-4 9 0 11"/>',
+park:'<path d="M12 3 7 10h3l-5 7h14l-5-7h3zM12 17v4"/>',
+lavabo:'<circle cx="7" cy="5" r="2"/><circle cx="17" cy="5" r="2"/><path d="M4 14v-4h6v4M7 14v7M17 9l-3 8h6zM17 17v4"/>',
+tamir:'<path d="M14.5 6a4 4 0 0 0-5 5L3 17.5 6.500 21l6.500-6.500a4 4 0 0 0 5-5L15 12l-3-3z"/>',
+lastik:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+market:'<path d="M3 4h2l2.500 11h10l2.500-8H6"/><circle cx="9" cy="19" r="1.500"/><circle cx="17" cy="19" r="1.500"/>',
+atm:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+diger:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/>'};
+const ic=k=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(P[k]||P.diger)+'</svg>';
 const $=id=>document.getElementById(id);
 let places=[];try{places=JSON.parse(localStorage.getItem('yerler'))||[]}catch(e){}
 const on=new Set(['benzin','yemek','park','lavabo','tamir','lastik','market','atm','diger']);let pos=null,target,editing,follow=true;
@@ -52,7 +100,7 @@ function save(){try{localStorage.setItem('yerler',JSON.stringify(places))}catch(
 const shown=()=>places.filter(p=>on.has(p.cat));
 function card(p){
  const d=document.createElement('div'),c=C[p.cat]||C.diger;
- d.append(el('b',c[0]+' '+(p.name||c[1])));
+ d.append(el('b',p.name||c[1]));d.firstChild.insertAdjacentHTML('afterbegin',ic(p.cat));d.firstChild.style.setProperty('--c',K[p.cat]||K.diger);
  if(pos){const m=map.distance(pos,[p.lat,p.lng]);d.append(el('span',' '+(m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km')))}
  if(p.note)d.append(el('div',p.note));
  const r=el('div','');r.className='row';
@@ -60,12 +108,18 @@ function card(p){
  a.href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+p.lat+','+p.lng;
  r.append(a,el('button','Düzenle',()=>open(p,p)),el('button','Sil',()=>{if(confirm('Bu yer silinsin mi?')){places=places.filter(x=>x!==p);save();list()}}));
  d.append(r);return d}
-function draw(){drawFound();layer.clearLayers();shown().forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="pin">'+(C[p.cat]||C.diger)[0]+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(()=>card(p)).addTo(layer))}
-function chips(){const n=$('filters'),x=n.scrollLeft,keys=Object.keys(C),all=on.size===keys.length;n.textContent='';
- const chip=(label,active,fn)=>{const b=el('button',label,()=>{fn();chips();draw()});if(active)b.className='on';n.append(b)};
- chip('Hepsi',all,()=>all?on.clear():keys.forEach(k=>on.add(k)));
- for(const k in C)chip(C[k].join(' '),on.has(k),()=>on.has(k)?on.delete(k):on.add(k));
- n.scrollLeft=x}
+function draw(){drawFound();layer.clearLayers();shown().forEach(p=>L.marker([p.lat,p.lng],{autoPanOnFocus:false,icon:L.divIcon({className:'',html:'<div class="pin" style="--c:'+(K[p.cat]||K.diger)+'">'+ic(p.cat)+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(()=>card(p),{autoPan:false}).addTo(layer))}
+const MAIN=['benzin','park','atm','lavabo'];let holdT,wasHeld=false;
+function chips(){const n=$('filters'),m=$('more'),keys=Object.keys(C),all=on.size===keys.length;n.textContent='';m.textContent='';
+ const chip=(box,key,label,color,active,fn)=>{const b=el('button','',()=>{fn();chips();draw()});b.innerHTML=ic(key)+'<span>'+label+'</span>';if(active)b.className='on';b.style.setProperty('--c',color);box.append(b);return b};
+ const flip=k=>()=>on.has(k)?on.delete(k):on.add(k);
+ const h=chip(n,'hepsi','Hepsi ▾','#14233b',all,()=>all?on.clear():keys.forEach(k=>on.add(k)));
+ h.onpointerdown=()=>{wasHeld=false;holdT=setTimeout(()=>{wasHeld=true;m.hidden=!m.hidden},500)};
+ h.onpointerup=h.onpointerleave=h.onpointercancel=()=>clearTimeout(holdT);
+ h.oncontextmenu=e=>e.preventDefault();
+ const tap=h.onclick;h.onclick=()=>{if(!wasHeld){m.hidden=true;tap()}wasHeld=false};
+ MAIN.forEach(k=>chip(n,k,C[k][1],K[k],on.has(k),flip(k)));
+ keys.filter(k=>!MAIN.includes(k)).forEach(k=>chip(m,k,C[k][1],K[k],on.has(k),flip(k)))}
 function open(at,p,pre){target=at;editing=p;map.closePopup();$('panel').close();
  $('cat').value=p?p.cat:pre?pre.cat:on.size===1?[...on][0]:'benzin';$('name').value=p?p.name:pre?pre.name:'';$('note').value=p?p.note:'';
  $('form').returnValue='';$('form').showModal()}
@@ -73,7 +127,7 @@ $('form').onclose=()=>{if($('form').returnValue!=='ok')return;
  const v={cat:$('cat').value,name:$('name').value.trim(),note:$('note').value.trim()};
  if(editing)Object.assign(editing,v);else places.push({...v,lat:target.lat,lng:target.lng});
  on.add(v.cat);chips();save()};
-for(const k in C)$('cat').add(new Option(C[k].join(' '),k));
+for(const k in C)$('cat').add(new Option(C[k][1],k));
 function list(){const u=$('items');u.textContent='';const a=shown();
  if(pos)a.sort((x,y)=>map.distance(pos,[x.lat,x.lng])-map.distance(pos,[y.lat,y.lng]));
  a.forEach(p=>{const li=el('li','');li.append(card(p));u.append(li)});
@@ -83,6 +137,7 @@ $('close').onclick=()=>$('panel').close();
 $('add').onclick=()=>pos?open(pos):alert('Konum henüz alınamadı. Konum iznini aç ya da haritada bir noktaya basılı tut.');
 map.on('contextmenu',e=>open(e.latlng));
 map.on('dragstart',()=>follow=false);
+map.on('click dragstart',()=>$('more').hidden=true);
 $('me').onclick=()=>{follow=true;if(pos)map.setView(pos,16);else watch()};
 let id;function watch(){if(id!==undefined)navigator.geolocation.clearWatch(id);
  id=navigator.geolocation.watchPosition(g=>{const first=!pos;pos=L.latLng(g.coords.latitude,g.coords.longitude);
@@ -99,9 +154,9 @@ const Q={benzin:['["amenity"="fuel"]'],yemek:['["amenity"~"^(restaurant|fast_foo
 const kind=t=>t.shop==='supermarket'||t.shop==='convenience'?'market':t.amenity==='atm'||t.amenity==='bank'?'atm':t.amenity==='fuel'?'benzin':t.leisure==='park'?'park':t.shop==='tyres'?'lastik':t.amenity==='restaurant'||t.amenity==='fast_food'?'yemek':t.amenity==='toilets'||t.amenity==='place_of_worship'?'lavabo':'tamir';
 function drawFound(){found.clearLayers();results.filter(r=>on.has(r.cat)).forEach(r=>{
  if(places.some(p=>p.cat===r.cat&&map.distance([p.lat,p.lng],r.at)<30))return;
- const d=el('div','');d.append(el('b',C[r.cat][0]+' '+(r.name||C[r.cat][1])),el('div','Henüz kayıtlı değil'));
+ const d=el('div','');d.append(el('b',r.name||C[r.cat][1]),el('div','Henüz kayıtlı değil'));d.firstChild.insertAdjacentHTML('afterbegin',ic(r.cat));d.firstChild.style.setProperty('--c',K[r.cat]);
  const row=el('div','');row.className='row';row.append(el('button','Kaydet',()=>open(r.at,null,r)));d.append(row);
- L.marker(r.at,{icon:L.divIcon({className:'',html:'<div class="pin found">'+C[r.cat][0]+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(d).addTo(found)})}
+ L.marker(r.at,{autoPanOnFocus:false,icon:L.divIcon({className:'',html:'<div class="pin found" style="--c:'+K[r.cat]+'">'+ic(r.cat)+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).bindPopup(d,{autoPan:false}).addTo(found)})}
 $('scan').onclick=async()=>{const b=$('scan');
  if(results.length){results=[];drawFound();b.textContent='Çevremi tara';return}
  follow=false;const c=map.getCenter(),cats=[...on].filter(k=>Q[k]);
