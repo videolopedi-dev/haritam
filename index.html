@@ -66,9 +66,18 @@ b .ic{margin-right:6px}
 .pin{color:#fff}.pin.found{color:var(--c)}
 #zone{position:absolute;left:12px;bottom:94px;z-index:1000;width:54px;height:54px;padding:0;border-radius:50%;background:var(--bg);color:#8a94a6;box-shadow:0 3px 10px #0006;display:grid;place-items:center}
 #zone.on{background:#c2560c;color:#fff}
+#kasa header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-16px;margin:-16px -16px 8px;padding:8px 12px 8px 16px;background:var(--bg);z-index:1}
+#kx{width:44px;height:44px;padding:0;border-radius:50%}
+#sum{display:grid;grid-template-columns:1fr auto;gap:6px;padding:12px;border-radius:14px;background:var(--soft);margin-bottom:10px}
+#sum .t{font-size:22px;font-weight:700;border-top:1px solid #8886;padding-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.two input{margin:0}
+#bg{background:#2f9e44;color:#fff}#bx{background:#e5484d;color:#fff}
+#ks{width:100%;background:#ffc400;color:#14233b}
+#rows li{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rp{white-space:pre-line;background:var(--soft);padding:12px;border-radius:14px;margin:0 0 6px}#rep button{margin-bottom:12px}
 </style></head><body>
 <nav id="filters"></nav><div id="wrap"><div id="map"></div><div id="more" hidden></div><button id="zone" aria-label="Çalışma alanı sınırı"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 2"><path d="M4 7 10 3l4 5 6-2-2 12-8 3-6-5z"/></svg></button><button id="me" aria-label="Konumum"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="#1a73e8"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button><button id="north" aria-label="Kuzeye dön"><svg id="needle" width="36" height="36" viewBox="0 0 36 36"><path d="M18 3l6 15H12z" fill="#d93025"/><path d="M18 33l-6-15h12z" fill="#9aa9b8"/></svg></button></div>
-<button id="scan">Çevremi tara</button><footer><button id="add">Yer ekle</button><button id="list">Liste</button></footer>
+<button id="scan">Çevremi tara</button><footer><button id="add">Yer ekle</button><button id="list">Liste</button><button id="cash">Kasa</button></footer>
 <dialog id="form"><form method="dialog">
 <h3>Yer kaydet</h3><select id="cat"></select>
 <input id="name" placeholder="İsim (boş kalabilir)"><input id="note" placeholder="Not">
@@ -76,6 +85,16 @@ b .ic{margin-right:6px}
 <dialog id="panel"><header><h3>Yakındaki yerler</h3><button id="close" aria-label="Kapat">✕</button></header><ul id="items"></ul>
 <div class="row"><button id="exp">Yedek al</button><button id="imp">Yedek yükle</button></div>
 <input id="file" type="file" accept=".json" hidden></dialog>
+<dialog id="kasa"><header><h3>Kasa</h3><button id="kx" aria-label="Kapat">✕</button></header>
+<input type="date" id="day">
+<div id="sum"><span>Gelir (×1,2)</span><b id="sg"></b><span>Gider</span><b id="sx"></b><span>Bahşiş</span><b id="sb"></b><span class="t">Total</span><b class="t" id="st"></b></div>
+<div class="two"><button id="bg">+ Gelir</button><button id="bx">− Gider</button></div>
+<div id="entry" hidden><select id="kcat"><option>Yemek</option><option>Market</option><option>Benzin</option><option>Bakım</option><option>Muhasebe</option><option>Diğer</option></select>
+<input id="amt" inputmode="decimal" placeholder="Tutar (TL)"><button id="ks">Kaydet</button></div>
+<ul id="rows"></ul>
+<h4>Bahşiş</h4><div class="two"><input id="tip" inputmode="decimal" placeholder="Bahşiş (TL)"><button id="ts">Ekle</button></div>
+<h4>Nakit (sadece not, hesaba katılmaz)</h4><div class="two"><input id="cashin" inputmode="decimal" placeholder="Nakit (TL)"><button id="ns">Ekle</button></div>
+<h4>Raporlar</h4><div class="two"><button id="rd">Günlük rapor</button><button id="rw">Haftalık raporlar</button></div><div id="rep"></div></dialog>
 <script>
 const C={benzin:['⛽','Benzin'],yemek:['🍽️','Yemek'],park:['🌳','Park'],lavabo:['🚻','Lavabo'],tamir:['🔧','Tamirci'],lastik:['🛞','Lastikçi'],market:['🛒','Market'],atm:['🏧','ATM'],diger:['📍','Diğer']};
 const K={benzin:'#e5484d',yemek:'#f76b15',park:'#2f9e44',lavabo:'#1c7ed6',tamir:'#7048e8',lastik:'#495057',market:'#d6336c',atm:'#0c8599',diger:'#868e96'};
@@ -145,9 +164,10 @@ let id;function watch(){if(id!==undefined)navigator.geolocation.clearWatch(id);
  id=navigator.geolocation.watchPosition(g=>{const first=!pos;pos=L.latLng(g.coords.latitude,g.coords.longitude);
  if(!dot)dot=L.circleMarker(pos,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);else dot.setLatLng(pos);
  if(follow)map.setView(pos,first?16:map.getZoom())},()=>alert('Konum alınamadı. Telefonun konumunu ve site iznini aç.'),{enableHighAccuracy:true})}
-$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(places)],{type:'application/json'}));a.download='yerlerim-yedek.json';a.click()};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({places,kasa})],{type:'application/json'}));a.download='yerlerim-yedek.json';a.click()};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());
+$('file').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()),d=Array.isArray(j)?j:j.places;
+ (j.kasa||[]).filter(r=>r.d&&r.a>0).forEach(r=>{if(!kasa.some(k=>k.d===r.d&&k.t===r.t&&k.c===r.c&&k.a===r.a))kasa.push(r)});keep();
  d.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).forEach(p=>{if(!places.some(x=>x.lat===p.lat&&x.lng===p.lng&&x.cat===p.cat))places.push(p)});save();list()}catch(x){alert('Bu dosya geçerli bir yedek değil.')}e.target.value=''};
 const Q={benzin:['["amenity"="fuel"]'],yemek:['["amenity"~"^(restaurant|fast_food)$"]'],park:['["leisure"="park"]'],
  lavabo:['["amenity"="toilets"]','["amenity"="place_of_worship"]["religion"="muslim"]'],
@@ -183,5 +203,37 @@ const zone=L.polygon([[37.10924,37.32324],[37.1054,37.32595],[37.09999,37.3294],
 let zoneOn=false;
 function showZone(){zoneOn?zone.addTo(map):zone.remove();$('zone').classList.toggle('on',zoneOn)}
 $('zone').onclick=()=>{zoneOn=!zoneOn;showZone()};
+let kasa=[],mode='gelir';try{kasa=JSON.parse(localStorage.getItem('kasa'))||[]}catch(e){}
+const tl=n=>n.toLocaleString('tr-TR',{maximumFractionDigits:2})+' TL';
+const num=v=>{v=v.replace(/\s|tl/gi,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,'');v=Number(v.replace(',','.'));return v>0&&isFinite(v)?v:0};
+function keep(){try{localStorage.setItem('kasa',JSON.stringify(kasa))}catch(e){alert('Kaydedilemedi.')}money()}
+function money(){$('rep').textContent='';const a=kasa.filter(r=>r.d===$('day').value),sum=t=>a.filter(r=>r.t===t).reduce((x,r)=>x+r.a,0);
+ const g=sum('gelir')*1.2,x=sum('gider'),b=sum('bahsis');
+ $('sg').textContent=tl(g);$('sx').textContent=tl(x);$('sb').textContent=tl(b);$('st').textContent=tl(Math.round((g-x+b)*100)/100);
+ const u=$('rows');u.textContent='';
+ a.forEach(r=>{const li=el('li','');li.append(el('span',(r.t==='gelir'?'Gelir':r.t==='bahsis'?'Bahşiş':r.t==='nakit'?'Nakit':r.c)+': '+tl(r.a)),el('button','Sil',()=>{if(confirm('Bu kayıt silinsin mi?')){kasa=kasa.filter(k=>k!==r);keep()}}));u.append(li)})}
+function add(t,input,c){const a=num($(input).value);if(!a){alert('Geçerli bir tutar yaz.');return}
+ if(!$('day').value){alert('Tarih seç.');return}kasa.push({d:$('day').value,t,c,a});$(input).value='';$('entry').hidden=true;keep()}
+const pick=t=>()=>{mode=t;$('entry').hidden=false;$('kcat').hidden=t!=='gider';$('amt').focus()};
+$('bg').onclick=pick('gelir');$('bx').onclick=pick('gider');
+$('ks').onclick=()=>add(mode,'amt',mode==='gider'?$('kcat').value:'');$('ts').onclick=()=>add('bahsis','tip','');
+const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const tr=d=>new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+const monday=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return iso(x)};
+function report(title,a){const sum=t=>a.filter(r=>r.t===t).reduce((x,r)=>x+r.a,0),g=sum('gelir')*1.2,x=sum('gider'),b=sum('bahsis'),cats={};
+ a.filter(r=>r.t==='gider').forEach(r=>cats[r.c]=(cats[r.c]||0)+r.a);
+ return [title,'Gelir (×1,2): '+tl(g),'Gider: '+tl(x),...Object.entries(cats).map(([c,v])=>'  - '+c+': '+tl(v)),'Bahşiş: '+tl(b),'TOTAL: '+tl(Math.round((g-x+b)*100)/100),'Nakit (not): '+tl(sum('nakit'))].join('\n')}
+async function send(text){try{if(navigator.share)return await navigator.share({text})}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='rapor.txt';a.click()}
+function block(text){const d=el('div',''),p=el('p',text);p.className='rp';d.append(p,el('button','Paylaş / indir',()=>send(text)));$('rep').append(d)}
+$('rd').onclick=()=>{$('rep').textContent='';const d=$('day').value,a=kasa.filter(r=>r.d===d);
+ if(!a.length){$('rep').textContent='Bu tarihte kayıt yok.';return}block(report(tr(d)+' günlük rapor',a));$('rep').scrollIntoView()};
+$('rw').onclick=()=>{$('rep').textContent='';const w={};kasa.forEach(r=>(w[monday(r.d)]||=[]).push(r));
+ const keys=Object.keys(w).sort().reverse();if(!keys.length){$('rep').textContent='Henüz kayıt yok.';return}
+ keys.forEach(k=>{const e=new Date(k+'T12:00');e.setDate(e.getDate()+6);block(report(tr(k)+' - '+tr(iso(e))+' haftası',w[k]))});$('rep').scrollIntoView()};
+$('ns').onclick=()=>add('nakit','cashin','');
+$('day').onchange=()=>{$('entry').hidden=true;money()};
+$('cash').onclick=()=>{const n=new Date();$('day').value=new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10);$('entry').hidden=true;money();$('kasa').showModal()};
+$('kx').onclick=()=>$('kasa').close();
 showZone();chips();draw();watch();
 </script></body></html>
